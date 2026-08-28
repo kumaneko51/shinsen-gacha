@@ -1,0 +1,467 @@
+<!doctype html>
+<!--
+  アプリの概要: GitHub Pagesで公開する信長の野望・真戦の編成支援サイト。
+  主な機能: 武将・戦法検索、所持管理、最大10部隊の端末内保存。
+  関連ファイル／構成: index.html、assets/app.js、assets/style.css、data/master.json。
+  更新日: 2026-08-24
+  更新履歴:
+    - 2026-08-24: GitHub Pages公開用の初版を作成。
+  メンテナンスメモ: 広告導入前にprivacy.htmlとterms.htmlを実運用内容に合わせて更新する。
+-->
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="信長の野望・真戦の武将・戦法を検索し、部隊を組める個人向け編成支援サイトです。">
+  <title>信長の野望・真戦 編成支援</title>
+  <style>/*
+  アプリの概要: 公開サイトの共通スタイル。
+  主な機能: レスポンシブな部隊編集・検索カードの表示。
+  関連ファイル／構成: index.html、assets/app.js。
+  更新日: 2026-08-24
+  更新履歴: 2026-08-24: 初版作成。
+  メンテナンスメモ: 広告枠を追加する場合も、操作ボタンの近接配置は避ける。
+*/
+:root { --ink:#202a33; --navy:#173c59; --gold:#b88929; --paper:#fffdf8; --bg:#f4f1ea; --line:#ddd5c5; --muted:#67716f; --danger:#a44538; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:var(--bg); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif; line-height:1.55; }
+.container { width:min(1120px,calc(100% - 32px)); margin:0 auto; }
+.site-header { background:var(--navy); color:#fff; position:sticky; top:0; z-index:5; }
+.site-header .container { min-height:62px; display:flex; align-items:center; justify-content:space-between; gap:20px; }
+.brand { color:#fff; text-decoration:none; font-weight:700; letter-spacing:.04em; }
+nav { display:flex; gap:16px; } nav a,.site-footer a { color:inherit; font-size:14px; }
+.hero { padding:64px 0 42px; max-width:760px; } .hero h1 { margin:4px 0 12px; font-size:clamp(30px,5vw,48px); line-height:1.22; }
+.eyebrow { margin:0; color:var(--gold); font-size:12px; font-weight:700; letter-spacing:.13em; }
+.section { padding:34px 0; border-top:1px solid var(--line); }
+.section-title { display:flex; justify-content:space-between; align-items:end; gap:18px; margin-bottom:16px; }.section h2 { margin:3px 0 0; font-size:27px; }
+.actions { display:flex; gap:8px; flex-wrap:wrap; } button { border:0; border-radius:6px; padding:9px 14px; background:var(--navy); color:#fff; font:inherit; cursor:pointer; } button.secondary { background:#687976; } button.delete { background:var(--danger); }
+.status { min-height:23px; color:var(--muted); font-size:14px; }.filters { display:grid; grid-template-columns:2fr 1fr 1fr auto; gap:10px; align-items:end; }
+label { color:#4c5856; font-size:13px; font-weight:600; } input,select { width:100%; display:block; margin-top:4px; padding:9px; border:1px solid #cbc3b2; border-radius:5px; background:#fff; color:var(--ink); font:inherit; } .check { padding:9px 0; white-space:nowrap; } .check input { display:inline; width:auto; margin:0 5px 0 0; }
+.team { margin:12px 0; padding:16px; background:var(--paper); border:1px solid var(--line); border-radius:9px; }.team-header { display:flex; justify-content:space-between; gap:8px; align-items:center; margin-bottom:12px; }.team-title { max-width:340px; font-size:16px; font-weight:700; }.member-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }.member { padding:11px; border-left:4px solid var(--gold); background:#faf7f0; }.member p { margin:0 0 7px; font-size:13px; font-weight:700; }
+.card-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(225px,1fr)); gap:12px; margin-top:14px; }.card { padding:14px; border:1px solid var(--line); border-radius:8px; background:var(--paper); }.card.owned { outline:2px solid #d3ac56; }.card h3 { margin:0 0 7px; font-size:17px; }.card p { margin:7px 0; font-size:13px; color:#4e5958; }.tag { display:inline-block; margin:0 4px 5px 0; padding:2px 7px; border-radius:12px; background:#e8dfce; color:#5c4c2e; font-size:11px; }.owned-control { display:block; margin-top:10px; font-weight:400; }
+.empty { padding:22px; border:1px dashed var(--line); border-radius:7px; color:var(--muted); text-align:center; }.site-footer { margin-top:34px; padding:24px 0; background:#243942; color:#dfe8e9; font-size:12px; }.site-footer p { margin:4px 0; }
+.gacha-toolbar { display:flex; align-items:end; gap:8px; flex-wrap:wrap; margin:14px 0; }.gacha-toolbar label { min-width:min(100%,340px); }.source-note { font-size:13px; color:var(--muted); }.gacha-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:8px; }.gacha-hero { display:grid; grid-template-columns:1fr 100px auto; align-items:center; gap:8px; padding:9px 10px; border:1px solid var(--line); border-radius:7px; background:var(--paper); font-weight:600; }.gacha-hero select { margin:0; padding:6px; font-size:13px; }.small { padding:6px 9px; font-size:12px; }.gacha-form { display:grid; grid-template-columns:2fr 1fr auto; gap:10px; align-items:end; max-width:720px; margin-top:18px; padding:14px; background:#ece6da; border-radius:8px; }.gacha-form h3 { grid-column:1 / -1; margin:0; }
+.tracker-grid { display:grid; grid-template-columns:minmax(250px,1fr) minmax(320px,2fr); gap:16px; margin-top:30px; }.tracker-panel { padding:18px; background:var(--paper); border:1px solid var(--line); border-radius:9px; }.tracker-panel h3 { margin:3px 0 14px; }.gacha-summary { display:grid; gap:8px; margin-bottom:16px; }.summary-item { padding:10px; background:#f6f1e7; border-left:4px solid var(--gold); }.summary-item strong { display:block; font-size:19px; }.record-form { display:grid; gap:12px; }.record-form fieldset { display:flex; gap:14px; padding:8px 10px; border:1px solid var(--line); border-radius:6px; }.record-form fieldset label { font-weight:400; }.record-form fieldset input { display:inline; width:auto; margin:0 4px 0 0; }.image-preview { width:100%; max-height:260px; object-fit:contain; border-radius:7px; border:1px solid var(--line); background:#eee; }.result-fields { display:grid; gap:8px; }.result-row { display:grid; grid-template-columns:32px 1fr 90px; gap:8px; align-items:end; }.result-row span { padding-bottom:10px; color:var(--muted); font-weight:700; }.history-title { margin-top:30px; }.history-title h3 { margin:3px 0 0; }.gacha-history { display:grid; gap:8px; }.history-entry { padding:12px; background:var(--paper); border:1px solid var(--line); border-radius:8px; }.history-entry header { display:flex; justify-content:space-between; gap:10px; font-size:13px; color:var(--muted); }.history-entry p { margin:7px 0 0; }.history-entry .low { color:#8b4b00; font-weight:700; }.history-entry .high { color:#175980; font-weight:700; }
+@media (max-width:760px) { .site-header .container,.section-title { align-items:flex-start; flex-direction:column; }.site-header { position:static; padding:12px 0; } nav { flex-wrap:wrap; gap:10px; }.filters,.member-grid,.gacha-form,.tracker-grid { grid-template-columns:1fr; }.result-row { grid-template-columns:26px 1fr 78px; }.hero { padding-top:38px; } }
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a class="brand" href="./">信長の野望・真戦 編成支援</a>
+      <nav aria-label="メインメニュー">
+        <a href="#lineups">編成</a>
+        <a href="#gacha">登用記録</a>
+        <a href="#heroes">武将</a>
+        <a href="#tactics">戦法</a>
+        <a href="privacy.html">プライバシー</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <p class="eyebrow">PUBLIC LINEUP TOOL</p>
+      <h1>自分だけの部隊編成を、すばやく比較。</h1>
+      <p>編成・所持データはこの端末のブラウザ内に保存されます。ログインは不要です。</p>
+    </section>
+
+    <section id="lineups" class="section">
+      <div class="section-title">
+        <div><p class="eyebrow">LINEUPS</p><h2>部隊編成</h2></div>
+        <div class="actions"><button id="add-team" type="button">部隊を追加</button><button id="save-teams" class="secondary" type="button">保存</button></div>
+      </div>
+      <p id="save-status" class="status" aria-live="polite"></p>
+      <div id="team-list"></div>
+    </section>
+
+    <section id="gacha" class="section">
+      <div class="section-title"><div><p class="eyebrow">RECRUITMENT TRACKER</p><h2>名将登用・排出リスト</h2></div></div>
+      <p>公開情報を初期登録したリストです。登用プールごとに高排出／低排出を変更・追加でき、編集内容はこの端末に保存されます。</p>
+      <div class="gacha-toolbar">
+        <label>登用プール<select id="gacha-pool"></select></label>
+        <button id="add-pool" class="secondary" type="button">プールを追加</button>
+        <button id="export-pools" class="secondary" type="button">JSONをコピー</button>
+      </div>
+      <p id="gacha-source" class="source-note"></p>
+      <div id="gacha-list" class="gacha-list"></div>
+      <form id="gacha-hero-form" class="gacha-form">
+        <h3>武将を追加・更新</h3>
+        <label>武将名<input id="gacha-hero-name" required placeholder="例：上杉謙信"></label>
+        <label>分類<select id="gacha-hero-tier"><option value="high">高排出</option><option value="low">低排出</option><option value="unknown">未分類</option></select></label>
+        <button type="submit">リストに保存</button>
+      </form>
+      <p id="gacha-status" class="status" aria-live="polite"></p>
+      <div class="tracker-grid">
+        <article class="tracker-panel">
+          <p class="eyebrow">CURRENT STATUS</p>
+          <h3>現在の天井状況</h3>
+          <div id="gacha-summary" class="gacha-summary"></div>
+          <button id="clear-gacha-history" class="delete" type="button">記録をすべて削除</button>
+        </article>
+        <form id="gacha-record-form" class="tracker-panel record-form">
+          <p class="eyebrow">ADD RESULT</p>
+          <h3>登用結果を記録</h3>
+          <label>登用日時<input id="gacha-recorded-at" type="datetime-local" required></label>
+          <fieldset><legend>回数</legend><label><input name="gacha-pull-count" type="radio" value="1" checked> 1回</label><label><input name="gacha-pull-count" type="radio" value="5"> 5回</label></fieldset>
+          <label>スクリーンショット（任意）<input id="gacha-image" type="file" accept="image/*"></label>
+          <img id="gacha-image-preview" class="image-preview" alt="選択したスクリーンショットのプレビュー" hidden>
+          <button id="scan-gacha-image" class="secondary" type="button">画像から名前候補を読み取る</button>
+          <p id="ocr-status" class="source-note">OCRは候補入力のみです。必ず保存前に確認してください。</p>
+          <div id="gacha-result-fields" class="result-fields"></div>
+          <button type="submit">この結果を保存</button>
+        </form>
+      </div>
+      <div class="section-title history-title"><div><p class="eyebrow">HISTORY</p><h3>登用履歴</h3></div></div>
+      <div id="gacha-history" class="gacha-history"></div>
+    </section>
+
+    <section id="heroes" class="section">
+      <div class="section-title"><div><p class="eyebrow">HEROES</p><h2>武将検索</h2></div></div>
+      <div class="filters">
+        <label>名前・固有戦法<input id="hero-query" type="search" placeholder="例：信長"></label>
+        <label>勢力<select id="hero-faction"><option value="">すべて</option></select></label>
+        <label>レア度<select id="hero-rarity"><option value="">すべて</option></select></label>
+        <label class="check"><input id="hero-owned" type="checkbox"> 所持のみ</label>
+      </div>
+      <div id="hero-list" class="card-grid"></div>
+    </section>
+
+    <section id="tactics" class="section">
+      <div class="section-title"><div><p class="eyebrow">TACTICS</p><h2>戦法検索</h2></div></div>
+      <div class="filters">
+        <label>名前・説明<input id="tactic-query" type="search" placeholder="例：攻撃"></label>
+        <label>種別<select id="tactic-type"><option value="">すべて</option></select></label>
+        <label>レア度<select id="tactic-rarity"><option value="">すべて</option></select></label>
+        <label class="check"><input id="tactic-owned" type="checkbox"> 所持のみ</label>
+      </div>
+      <div id="tactic-list" class="card-grid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="container"><p>非公式のファン制作ツールです。ゲーム名・画像・関連する権利は各権利者に帰属します。</p><p><a href="privacy.html">プライバシーポリシー</a>　<a href="terms.html">利用規約</a></p></div></footer>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+  <script>window.INLINE_MASTER_DATA={
+  "updatedAt": "2026-08-24",
+  "heroes": [
+    { "id": "oda-nobunaga", "name": "織田信長", "faction": "織田", "cost": "6", "rarity": "", "troopType": "", "command": "", "strength": "", "intelligence": "", "skillName": "天下布武" },
+    { "id": "toyotomi-hideyoshi", "name": "豊臣秀吉", "faction": "豊臣", "cost": "6", "rarity": "", "troopType": "", "command": "", "strength": "", "intelligence": "", "skillName": "王道楽土" },
+    { "id": "tokugawa-ieyasu", "name": "徳川家康", "faction": "徳川", "cost": "6", "rarity": "", "troopType": "", "command": "", "strength": "", "intelligence": "", "skillName": "風林火山" }
+  ],
+  "gachaPools": [
+    {
+      "id": "s1-meisho-initial",
+      "name": "S1 名将登用（初期・暫定）",
+      "sourceName": "はてなの真戦ブログ／shinsen-wiki の公開情報",
+      "sourceUrl": "https://www.sanguo-zhi.com/entry/nobunaga-gacha/",
+      "updatedAt": "2026-08-28",
+      "heroes": [
+        { "id": "oda-nobunaga", "name": "織田信長", "tier": "low" },
+        { "id": "takeda-shingen", "name": "武田信玄", "tier": "low" },
+        { "id": "tokugawa-ieyasu", "name": "徳川家康", "tier": "low" },
+        { "id": "mori-motonari", "name": "毛利元就", "tier": "low" },
+        { "id": "toyotomi-hideyoshi", "name": "豊臣秀吉", "tier": "low" },
+        { "id": "uesugi-kenshin", "name": "上杉謙信", "tier": "low" },
+        { "id": "kicho", "name": "帰蝶", "tier": "low" },
+        { "id": "narita-kai", "name": "成田甲斐", "tier": "low" },
+        { "id": "yamamoto-kansuke", "name": "山本勘助", "tier": "low" },
+        { "id": "sakakibara-yasumasa", "name": "榊原康政", "tier": "low" },
+        { "id": "mori-takamoto", "name": "毛利隆元", "tier": "high" },
+        { "id": "sakai-tadatsugu", "name": "酒井忠次", "tier": "high" },
+        { "id": "sogou-kazumasa", "name": "十河一存", "tier": "high" },
+        { "id": "okabe-motonobu", "name": "岡部元信", "tier": "high" },
+        { "id": "ichijo-nobutatsu", "name": "一条信龍", "tier": "high" },
+        { "id": "amakasu-kagemochi", "name": "甘粕景持", "tier": "high" },
+        { "id": "date-harimune", "name": "伊達晴宗", "tier": "high" },
+        { "id": "iiyama-toramasa", "name": "飯富虎昌", "tier": "high" },
+        { "id": "miyabe-keijun", "name": "宮部継潤", "tier": "high" },
+        { "id": "ando-chikasue", "name": "安東愛季", "tier": "high" },
+        { "id": "shimazu-takihisa", "name": "島津貴久", "tier": "high" },
+        { "id": "tsuda-sanchou", "name": "津田算長", "tier": "high" },
+        { "id": "oyamada-nobushige", "name": "小山田信茂", "tier": "unknown" },
+        { "id": "honganji-kyonyo", "name": "本願寺教如", "tier": "unknown" },
+        { "id": "kuriyama-zenjo", "name": "栗山善助", "tier": "unknown" },
+        { "id": "kobayakawa-hideaki", "name": "小早川秀秋", "tier": "unknown" }
+      ]
+    }
+  ],
+  "tactics": [
+    { "id": "tenka-fubu", "name": "天下布武", "type": "指揮", "rarity": "", "effectCategory": "", "description": "マスタデータで説明を追加してください。" },
+    { "id": "fuurinkazan", "name": "風林火山", "type": "能動", "rarity": "", "effectCategory": "", "description": "マスタデータで説明を追加してください。" },
+    { "id": "oudou-rakudo", "name": "王道楽土", "type": "受動", "rarity": "", "effectCategory": "", "description": "マスタデータで説明を追加してください。" }
+  ]
+}
+;</script><script>/**
+ * アプリの概要: GitHub Pages公開サイトの画面ロジック。
+ * 主な機能: マスタ読込、検索、所持管理、最大10部隊のlocalStorage保存。
+ * 関連ファイル／構成: index.html、data/master.json、assets/style.css。
+ * 更新日: 2026-08-24
+ * 更新履歴: 2026-08-24: 初版作成。
+ * メンテナンスメモ: ユーザー入力をHTMLへ出力する際はescapeHtmlを使用する。
+ */
+
+const CONFIG = {
+  MASTER_DATA_URL: 'data/master.json',
+  MAX_TEAMS: 10,
+  MAX_MEMBERS: 3,
+  MAX_TACTICS_PER_MEMBER: 2,
+  STORAGE_KEY: 'nobunaga-public-lineup-v1',
+  GACHA_STORAGE_KEY: 'nobunaga-gacha-pools-v1',
+  GACHA_HISTORY_STORAGE_KEY: 'nobunaga-gacha-history-v1'
+};
+
+let state = { heroes: [], tactics: [], gachaPools: [], gachaHistory: [], teams: [], inventory: { heroIds: [], tacticIds: [] } };
+
+/** データを読み込み、画面を初期化する。 @returns {Promise<void>} */
+async function initializeApp() {
+  try {
+    let master = window.INLINE_MASTER_DATA;
+    if (!master) {
+      const response = await fetch(CONFIG.MASTER_DATA_URL, { cache: 'no-cache' });
+      if (!response.ok) throw new Error('マスタデータを読み込めませんでした。');
+      master = await response.json();
+    }
+    state = { ...state, ...master, ...loadLocalState_() };
+    state.gachaPools = loadGachaPools_(master.gachaPools || []);
+    state.gachaHistory = loadGachaHistory_();
+    populateFilters_();
+    bindEvents_();
+    renderAll_();
+  } catch (error) {
+    setStatus_(error.message, true);
+  }
+}
+
+/** イベントを登録する。 @returns {void} */
+function bindEvents_() {
+  document.getElementById('add-team').addEventListener('click', addTeam_);
+  document.getElementById('save-teams').addEventListener('click', saveLocalState_);
+  document.getElementById('gacha-pool').addEventListener('change', () => { renderGacha_(); renderGachaResultFields_(); });
+  document.getElementById('add-pool').addEventListener('click', addGachaPool_);
+  document.getElementById('export-pools').addEventListener('click', exportGachaPools_);
+  document.getElementById('gacha-hero-form').addEventListener('submit', saveGachaHero_);
+  document.getElementById('gacha-record-form').addEventListener('submit', saveGachaRecord_);
+  document.querySelectorAll('[name="gacha-pull-count"]').forEach((input) => input.addEventListener('change', renderGachaResultFields_));
+  document.getElementById('gacha-image').addEventListener('change', previewGachaImage_);
+  document.getElementById('scan-gacha-image').addEventListener('click', scanGachaImage_);
+  document.getElementById('clear-gacha-history').addEventListener('click', clearGachaHistory_);
+  ['hero-query', 'hero-faction', 'hero-rarity', 'hero-owned'].forEach((id) => document.getElementById(id).addEventListener('input', renderHeroes_));
+  ['tactic-query', 'tactic-type', 'tactic-rarity', 'tactic-owned'].forEach((id) => document.getElementById(id).addEventListener('input', renderTactics_));
+}
+
+/** 検索用フィルターを生成する。 @returns {void} */
+function populateFilters_() {
+  setOptions_('hero-faction', state.heroes, 'faction');
+  setOptions_('hero-rarity', state.heroes, 'rarity');
+  setOptions_('tactic-type', state.tactics, 'type');
+  setOptions_('tactic-rarity', state.tactics, 'rarity');
+}
+
+/** select要素の選択肢を設定する。 @param {string} id 要素ID。 @param {Array<Object>} values 元データ。 @param {string} key キー。 @returns {void} */
+function setOptions_(id, values, key) {
+  const element = document.getElementById(id);
+  [...new Set(values.map((value) => value[key]).filter(Boolean))].sort().forEach((value) => {
+    element.insertAdjacentHTML('beforeend', '<option value="' + escapeHtml_(value) + '">' + escapeHtml_(value) + '</option>');
+  });
+}
+
+/** 部隊を追加する。 @returns {void} */
+function addTeam_() {
+  if (state.teams.length >= CONFIG.MAX_TEAMS) return setStatus_('部隊は最大' + CONFIG.MAX_TEAMS + '部隊までです。', true);
+  state.teams.push({ id: crypto.randomUUID(), name: '第' + (state.teams.length + 1) + '部隊', members: Array.from({ length: CONFIG.MAX_MEMBERS }, () => ({ heroId: '', tacticIds: [] })) });
+  renderTeams_();
+}
+
+/** 部隊編集欄を描画する。 @returns {void} */
+function renderTeams_() {
+  const container = document.getElementById('team-list');
+  if (!state.teams.length) { container.innerHTML = '<p class="empty">「部隊を追加」から編成を作成できます。</p>'; return; }
+  container.innerHTML = state.teams.map((team, teamIndex) => '<article class="team"><div class="team-header"><input class="team-title" data-team-name="' + teamIndex + '" value="' + escapeHtml_(team.name) + '"><button class="delete" data-delete-team="' + teamIndex + '">削除</button></div><div class="member-grid">' + team.members.map((member, memberIndex) => '<div class="member"><p>' + (memberIndex + 1) + '人目</p>' + selectHtml_('武将を選択', state.heroes, member.heroId, 'hero', teamIndex, memberIndex, 0) + selectHtml_('戦法1を選択', state.tactics, member.tacticIds[0], 'tactic', teamIndex, memberIndex, 0) + selectHtml_('戦法2を選択', state.tactics, member.tacticIds[1], 'tactic', teamIndex, memberIndex, 1) + '</div>').join('') + '</div></article>').join('');
+  document.querySelectorAll('[data-team-name]').forEach((input) => input.addEventListener('input', () => { state.teams[Number(input.dataset.teamName)].name = input.value; }));
+  document.querySelectorAll('[data-delete-team]').forEach((button) => button.addEventListener('click', () => { state.teams.splice(Number(button.dataset.deleteTeam), 1); renderTeams_(); }));
+  document.querySelectorAll('[data-select]').forEach((select) => select.addEventListener('change', updateMember_));
+}
+
+/** 選択欄のHTMLを生成する。 @param {string} label 表示名。 @param {Array<Object>} items 候補。 @param {string} selectedId 選択値。 @param {string} type 種別。 @param {number} teamIndex 部隊番号。 @param {number} memberIndex 枠番号。 @param {number} slot 戦法枠。 @returns {string} HTML。 */
+function selectHtml_(label, items, selectedId, type, teamIndex, memberIndex, slot) {
+  return '<select aria-label="' + label + '" data-select="' + type + ':' + teamIndex + ':' + memberIndex + ':' + slot + '"><option value="">' + label + '</option>' + items.map((item) => '<option value="' + escapeHtml_(item.id) + '"' + (item.id === selectedId ? ' selected' : '') + '>' + escapeHtml_(item.name) + '</option>').join('') + '</select>';
+}
+
+/** 部隊枠の選択変更を反映する。 @param {Event} event 変更イベント。 @returns {void} */
+function updateMember_(event) {
+  const [type, teamIndex, memberIndex, slot] = event.currentTarget.dataset.select.split(':');
+  const member = state.teams[Number(teamIndex)].members[Number(memberIndex)];
+  if (type === 'hero') member.heroId = event.currentTarget.value;
+  else { member.tacticIds[Number(slot)] = event.currentTarget.value; member.tacticIds = member.tacticIds.filter(Boolean).slice(0, CONFIG.MAX_TACTICS_PER_MEMBER); }
+}
+
+/** 武将カードを描画する。 @returns {void} */
+function renderHeroes_() {
+  const query = document.getElementById('hero-query').value.toLowerCase(); const faction = document.getElementById('hero-faction').value; const rarity = document.getElementById('hero-rarity').value; const ownedOnly = document.getElementById('hero-owned').checked;
+  const heroes = state.heroes.filter((hero) => (!query || (hero.name + ' ' + hero.skillName).toLowerCase().includes(query)) && (!faction || hero.faction === faction) && (!rarity || hero.rarity === rarity) && (!ownedOnly || state.inventory.heroIds.includes(hero.id)));
+  document.getElementById('hero-list').innerHTML = heroes.length ? heroes.map((hero) => cardHtml_(hero, 'hero')).join('') : '<p class="empty">該当する武将はいません。</p>';
+  bindOwnedControls_('hero');
+}
+
+/** 戦法カードを描画する。 @returns {void} */
+function renderTactics_() {
+  const query = document.getElementById('tactic-query').value.toLowerCase(); const type = document.getElementById('tactic-type').value; const rarity = document.getElementById('tactic-rarity').value; const ownedOnly = document.getElementById('tactic-owned').checked;
+  const tactics = state.tactics.filter((tactic) => (!query || (tactic.name + ' ' + tactic.description).toLowerCase().includes(query)) && (!type || tactic.type === type) && (!rarity || tactic.rarity === rarity) && (!ownedOnly || state.inventory.tacticIds.includes(tactic.id)));
+  document.getElementById('tactic-list').innerHTML = tactics.length ? tactics.map((tactic) => cardHtml_(tactic, 'tactic')).join('') : '<p class="empty">該当する戦法はいません。</p>';
+  bindOwnedControls_('tactic');
+}
+
+/** カードのHTMLを生成する。 @param {Object} item 表示データ。 @param {string} type 種別。 @returns {string} HTML。 */
+function cardHtml_(item, type) {
+  const key = type === 'hero' ? 'heroIds' : 'tacticIds'; const owned = state.inventory[key].includes(item.id); const tags = type === 'hero' ? [item.faction, item.cost && 'Cost ' + item.cost, item.rarity, item.troopType] : [item.type, item.rarity, item.effectCategory];
+  return '<article class="card ' + (owned ? 'owned' : '') + '"><h3>' + escapeHtml_(item.name) + '</h3>' + tags.filter(Boolean).map((tag) => '<span class="tag">' + escapeHtml_(tag) + '</span>').join('') + '<p>' + escapeHtml_(type === 'hero' ? '固有戦法：' + (item.skillName || '未登録') : (item.description || '説明未登録')) + '</p><label class="owned-control"><input type="checkbox" data-owned="' + type + ':' + escapeHtml_(item.id) + '"' + (owned ? ' checked' : '') + '> 所持</label></article>';
+}
+
+/** 所持チェックを登録する。 @param {string} type 種別。 @returns {void} */
+function bindOwnedControls_(type) { document.querySelectorAll('[data-owned^="' + type + ':"]').forEach((input) => input.addEventListener('change', () => { const [, id] = input.dataset.owned.split(':'); const key = type === 'hero' ? 'heroIds' : 'tacticIds'; state.inventory[key] = input.checked ? [...new Set([...state.inventory[key], id])] : state.inventory[key].filter((value) => value !== id); saveLocalState_(); type === 'hero' ? renderHeroes_() : renderTactics_(); })); }
+
+/** ブラウザへ状態を保存する。 @returns {void} */
+function saveLocalState_() { localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify({ teams: state.teams, inventory: state.inventory })); setStatus_('この端末に保存しました。'); }
+
+/** ブラウザから状態を読み込む。 @returns {Object} 保存済み状態。 */
+function loadLocalState_() { try { return JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEY)) || {}; } catch { return {}; } }
+
+/** 全画面を再描画する。 @returns {void} */
+function renderAll_() { renderTeams_(); renderHeroes_(); renderTactics_(); populateGachaPools_(); renderGacha_(); document.getElementById('gacha-recorded-at').value = toLocalDateTime_(new Date()); renderGachaResultFields_(); renderGachaTracker_(); }
+
+/** 登用プールの候補を生成する。 @returns {void} */
+function populateGachaPools_() {
+  const select = document.getElementById('gacha-pool'); const current = select.value;
+  select.innerHTML = state.gachaPools.map((pool) => '<option value="' + escapeHtml_(pool.id) + '">' + escapeHtml_(pool.name) + '</option>').join('');
+  if (state.gachaPools.some((pool) => pool.id === current)) select.value = current;
+}
+
+/** 選択中の登用プールを返す。 @returns {Object|undefined} */
+function selectedGachaPool_() { return state.gachaPools.find((pool) => pool.id === document.getElementById('gacha-pool').value); }
+
+/** 登用プールと排出分類を描画する。 @returns {void} */
+function renderGacha_() {
+  populateGachaPools_(); const pool = selectedGachaPool_(); if (!pool) return;
+  const labels = { high: '高排出', low: '低排出', unknown: '未分類' };
+  const heroes = [...pool.heroes].sort((a, b) => a.tier.localeCompare(b.tier) || a.name.localeCompare(b.name, 'ja'));
+  document.getElementById('gacha-list').innerHTML = heroes.map((hero) => '<div class="gacha-hero"><span>' + escapeHtml_(hero.name) + '</span><select data-gacha-tier="' + escapeHtml_(hero.id) + '">' + Object.entries(labels).map(([value, label]) => '<option value="' + value + '"' + (hero.tier === value ? ' selected' : '') + '>' + label + '</option>').join('') + '</select><button class="delete small" data-delete-gacha="' + escapeHtml_(hero.id) + '" type="button">削除</button></div>').join('') || '<p class="empty">武将を追加してください。</p>';
+  document.getElementById('gacha-source').innerHTML = '初期情報：' + escapeHtml_(pool.sourceName || 'ユーザー登録') + (pool.sourceUrl ? '（<a href="' + escapeHtml_(pool.sourceUrl) + '" target="_blank" rel="noreferrer">参照</a>）' : '') + '。最終確認：' + escapeHtml_(pool.updatedAt || '未設定');
+  document.querySelectorAll('[data-gacha-tier]').forEach((select) => select.addEventListener('change', changeGachaTier_));
+  document.querySelectorAll('[data-delete-gacha]').forEach((button) => button.addEventListener('click', deleteGachaHero_));
+}
+
+/** 排出分類の変更を保存する。 @param {Event} event 変更イベント。 @returns {void} */
+function changeGachaTier_(event) { const hero = selectedGachaPool_().heroes.find((item) => item.id === event.currentTarget.dataset.gachaTier); hero.tier = event.currentTarget.value; saveGachaPools_('分類を保存しました。'); renderGacha_(); }
+
+/** 武将を追加または更新する。 @param {Event} event 送信イベント。 @returns {void} */
+function saveGachaHero_(event) {
+  event.preventDefault(); const pool = selectedGachaPool_(); const name = document.getElementById('gacha-hero-name').value.trim(); const tier = document.getElementById('gacha-hero-tier').value;
+  const hero = pool.heroes.find((item) => item.name === name); if (hero) hero.tier = tier; else pool.heroes.push({ id: 'custom-' + crypto.randomUUID(), name, tier });
+  event.currentTarget.reset(); saveGachaPools_('武将を保存しました。'); renderGacha_();
+}
+
+/** 武将を削除する。 @param {Event} event クリックイベント。 @returns {void} */
+function deleteGachaHero_(event) { const pool = selectedGachaPool_(); pool.heroes = pool.heroes.filter((hero) => hero.id !== event.currentTarget.dataset.deleteGacha); saveGachaPools_('武将を削除しました。'); renderGacha_(); }
+
+/** 登用プールを追加する。 @returns {void} */
+function addGachaPool_() { const name = window.prompt('新しい登用プール名を入力してください。'); if (!name || !name.trim()) return; const pool = { id: 'pool-' + crypto.randomUUID(), name: name.trim(), sourceName: 'ユーザー登録', sourceUrl: '', updatedAt: new Date().toISOString().slice(0, 10), heroes: [] }; state.gachaPools.push(pool); saveGachaPools_('登用プールを追加しました。'); populateGachaPools_(); document.getElementById('gacha-pool').value = pool.id; renderGacha_(); }
+
+/** 登用プールを端末に保存する。 @param {string} message 表示文言。 @returns {void} */
+function saveGachaPools_(message) { localStorage.setItem(CONFIG.GACHA_STORAGE_KEY, JSON.stringify(state.gachaPools)); document.getElementById('gacha-status').textContent = message; }
+
+/** 編集済みプールを読み込む。 @param {Array<Object>} defaults 初期データ。 @returns {Array<Object>} プール一覧。 */
+function loadGachaPools_(defaults) { try { return JSON.parse(localStorage.getItem(CONFIG.GACHA_STORAGE_KEY)) || defaults; } catch { return defaults; } }
+
+/** 登用プールをJSONとしてクリップボードへコピーする。 @returns {Promise<void>} */
+async function exportGachaPools_() { try { await navigator.clipboard.writeText(JSON.stringify(state.gachaPools, null, 2)); document.getElementById('gacha-status').textContent = '編集済みリストをJSONでコピーしました。'; } catch { document.getElementById('gacha-status').textContent = 'コピーできませんでした。HTTPS環境でお試しください。'; } }
+
+/** 入力欄を登用回数に合わせて生成する。 @returns {void} */
+function renderGachaResultFields_() {
+  const count = Number(document.querySelector('[name="gacha-pull-count"]:checked').value); const pool = selectedGachaPool_();
+  const options = (pool ? pool.heroes : []).map((hero) => '<option value="' + escapeHtml_(hero.name) + '"></option>').join('');
+  document.getElementById('gacha-result-fields').innerHTML = '<datalist id="gacha-hero-options">' + options + '</datalist>' + Array.from({ length: count }, (_, index) => '<div class="result-row"><span>' + (index + 1) + '</span><label>武将名<input list="gacha-hero-options" data-result-name required placeholder="画像を読取または入力"></label><label>レア度<select data-result-stars><option value="other">星4以下</option><option value="5">星5</option></select></label></div>').join('');
+  document.querySelectorAll('[data-result-name]').forEach((input) => { input.addEventListener('input', updateResultRarityFromName_); input.addEventListener('change', updateResultRarityFromName_); });
+}
+
+/** 選択した画像を端末内でプレビューする。 @param {Event} event 変更イベント。 @returns {void} */
+function previewGachaImage_(event) {
+  const file = event.currentTarget.files[0]; const preview = document.getElementById('gacha-image-preview');
+  if (!file) { preview.hidden = true; preview.removeAttribute('src'); return; }
+  preview.src = URL.createObjectURL(file); preview.hidden = false;
+}
+
+/** 画像全体からOCRを実行し、登録武将名と照合する。 @returns {Promise<void>} */
+async function scanGachaImage_() {
+  const file = document.getElementById('gacha-image').files[0]; const status = document.getElementById('ocr-status');
+  if (!file) { status.textContent = '先にスクリーンショットを選択してください。'; return; }
+  if (!window.Tesseract) { status.textContent = 'OCRライブラリを読み込めませんでした。ネット接続を確認してください。'; return; }
+  status.textContent = '画像を読み取っています…';
+  try {
+    const result = await window.Tesseract.recognize(file, 'jpn', { logger: (message) => { if (message.status === 'recognizing text') status.textContent = '画像を読み取っています… ' + Math.round(message.progress * 100) + '%'; } });
+    const normalized = normalizeOcrText_(result.data.text); const pool = selectedGachaPool_();
+    const matches = pool.heroes.filter((hero) => normalized.includes(normalizeOcrText_(hero.name))).map((hero) => hero.name);
+    document.querySelectorAll('[data-result-name]').forEach((input, index) => { if (matches[index]) { input.value = matches[index]; input.closest('.result-row').querySelector('[data-result-stars]').value = '5'; } });
+    status.textContent = matches.length ? matches.length + '件の候補を入力しました。5回登用は左上→上中央→右上→左下→右下の順で確認してください。' : '候補を見つけられませんでした。武将名を手入力してください。';
+  } catch (error) { status.textContent = 'OCRに失敗しました。武将名を手入力してください。'; }
+}
+
+/** OCR照合用に文字列を正規化する。 @param {string} value 元文字列。 @returns {string} 正規化済み文字列。 */
+function normalizeOcrText_(value) { return String(value || '').replace(/[\s　・「」『』]/g, ''); }
+
+/** リストにある星5武将が選ばれた場合にレア度を補完する。 @param {Event} event 変更イベント。 @returns {void} */
+function updateResultRarityFromName_(event) { if (selectedGachaPool_().heroes.some((hero) => hero.name === event.currentTarget.value.trim())) event.currentTarget.closest('.result-row').querySelector('[data-result-stars]').value = '5'; }
+
+/** 登用結果を保存する。 @param {Event} event 送信イベント。 @returns {void} */
+function saveGachaRecord_(event) {
+  event.preventDefault(); const pool = selectedGachaPool_(); const names = [...document.querySelectorAll('[data-result-name]')]; const stars = [...document.querySelectorAll('[data-result-stars]')];
+  const results = names.map((input, index) => { const hero = pool.heroes.find((item) => item.name === input.value.trim()); return { name: input.value.trim(), stars: stars[index].value, tier: hero ? hero.tier : 'unknown' }; });
+  state.gachaHistory.push({ id: crypto.randomUUID(), poolId: pool.id, recordedAt: document.getElementById('gacha-recorded-at').value, results });
+  saveGachaHistory_(); event.currentTarget.reset(); document.getElementById('gacha-recorded-at').value = toLocalDateTime_(new Date()); renderGachaResultFields_(); document.getElementById('gacha-status').textContent = '登用結果を保存し、天井状況を更新しました。'; renderGachaTracker_();
+}
+
+/** 星5天井と低排出確定の状態を計算する。 @returns {Object} 現在の状態。 */
+function calculateGachaStatus_() {
+  let pullsSinceFive = 0; let consecutiveHighFives = 0; let hasUnclassifiedFive = false;
+  [...state.gachaHistory].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt)).forEach((record) => record.results.forEach((result) => {
+    if (result.stars !== '5') { pullsSinceFive += 1; return; }
+    pullsSinceFive = 0;
+    if (result.tier === 'low') { consecutiveHighFives = 0; hasUnclassifiedFive = false; }
+    else if (result.tier === 'high') consecutiveHighFives += 1;
+    else hasUnclassifiedFive = true;
+  }));
+  return { pullsSinceFive, consecutiveHighFives, hasUnclassifiedFive, lowGuaranteed: consecutiveHighFives >= 5 };
+}
+
+/** 登用状況と履歴を描画する。 @returns {void} */
+function renderGachaTracker_() {
+  const status = calculateGachaStatus_(); const untilFive = Math.max(0, 30 - status.pullsSinceFive); const untilLow = Math.max(0, 5 - status.consecutiveHighFives);
+  document.getElementById('gacha-summary').innerHTML = '<div class="summary-item"><span>次の星5確定まで</span><strong>あと ' + untilFive + ' 回</strong><small>星5後：' + status.pullsSinceFive + '回</small></div><div class="summary-item"><span>低排出確定</span><strong>' + (status.lowGuaranteed ? '次の星5で確定' : '高排出星5をあと ' + untilLow + ' 体') + '</strong><small>高排出星5の連続数：' + status.consecutiveHighFives + '体</small></div>' + (status.hasUnclassifiedFive ? '<p class="source-note">未分類の星5があるため、低排出確定の表示は要確認です。</p>' : '');
+  const history = [...state.gachaHistory].sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
+  document.getElementById('gacha-history').innerHTML = history.length ? history.map((record) => '<article class="history-entry"><header><span>' + escapeHtml_(formatDateTime_(record.recordedAt)) + '</span><span>' + record.results.length + '回登用</span></header><p>' + record.results.map((result) => escapeHtml_(result.name) + '（' + (result.stars === '5' ? '<span class="' + escapeHtml_(result.tier) + '">星5・' + ({ high: '高排出', low: '低排出', unknown: '未分類' }[result.tier]) + '</span>' : '星4以下') + '）').join(' ／ ') + '</p></article>').join('') : '<p class="empty">まだ登用記録はありません。</p>';
+}
+
+/** 登用履歴を端末に保存する。 @returns {void} */
+function saveGachaHistory_() { localStorage.setItem(CONFIG.GACHA_HISTORY_STORAGE_KEY, JSON.stringify(state.gachaHistory)); }
+
+/** 登用履歴を端末から読み込む。 @returns {Array<Object>} 保存済み履歴。 */
+function loadGachaHistory_() { try { return JSON.parse(localStorage.getItem(CONFIG.GACHA_HISTORY_STORAGE_KEY)) || []; } catch { return []; } }
+
+/** 登用履歴を削除する。 @returns {void} */
+function clearGachaHistory_() { if (!state.gachaHistory.length || !window.confirm('登用履歴をすべて削除します。元に戻せません。')) return; state.gachaHistory = []; saveGachaHistory_(); renderGachaTracker_(); document.getElementById('gacha-status').textContent = '登用履歴を削除しました。'; }
+
+/** datetime-local表示用に日時を整形する。 @param {Date} date 対象日時。 @returns {string} ローカル日時。 */
+function toLocalDateTime_(date) { const offset = date.getTimezoneOffset() * 60000; return new Date(date.getTime() - offset).toISOString().slice(0, 16); }
+
+/** 表示用に日時を整形する。 @param {string} value 日時文字列。 @returns {string} 表示用日時。 */
+function formatDateTime_(value) { return value ? value.replace('T', ' ') : '日時未設定'; }
+
+/** 状態メッセージを表示する。 @param {string} message メッセージ。 @param {boolean} isError エラーかどうか。 @returns {void} */
+function setStatus_(message, isError = false) { const element = document.getElementById('save-status'); element.textContent = message; element.style.color = isError ? '#a44538' : ''; }
+
+/** HTMLをエスケープする。 @param {*} value 入力値。 @returns {string} 安全な文字列。 */
+function escapeHtml_(value) { return String(value || '').replace(/[&<>"']/g, (character) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[character]); }
+
+initializeApp();
+</script>
+</body>
+</html>
