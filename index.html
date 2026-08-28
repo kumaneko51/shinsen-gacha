@@ -12,8 +12,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="信長の野望・真戦の武将・戦法を検索し、部隊を組める個人向け編成支援サイトです。">
-  <title>信長の野望・真戦 編成支援</title>
+  <meta name="description" content="信長の野望・真戦の名将登用を記録し、天井状況を管理する個人向けツールです。">
+  <title>信長の野望・真戦 登用記録</title>
   <style>/*
   アプリの概要: 公開サイトの共通スタイル。
   主な機能: レスポンシブな部隊編集・検索カードの表示。
@@ -24,6 +24,7 @@
 */
 :root { --ink:#202a33; --navy:#173c59; --gold:#b88929; --paper:#fffdf8; --bg:#f4f1ea; --line:#ddd5c5; --muted:#67716f; --danger:#a44538; }
 * { box-sizing:border-box; }
+#lineups,#heroes,#tactics { display:none; }
 body { margin:0; color:var(--ink); background:var(--bg); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif; line-height:1.55; }
 .container { width:min(1120px,calc(100% - 32px)); margin:0 auto; }
 .site-header { background:var(--navy); color:#fff; position:sticky; top:0; z-index:5; }
@@ -40,7 +41,7 @@ label { color:#4c5856; font-size:13px; font-weight:600; } input,select { width:1
 .team { margin:12px 0; padding:16px; background:var(--paper); border:1px solid var(--line); border-radius:9px; }.team-header { display:flex; justify-content:space-between; gap:8px; align-items:center; margin-bottom:12px; }.team-title { max-width:340px; font-size:16px; font-weight:700; }.member-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }.member { padding:11px; border-left:4px solid var(--gold); background:#faf7f0; }.member p { margin:0 0 7px; font-size:13px; font-weight:700; }
 .card-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(225px,1fr)); gap:12px; margin-top:14px; }.card { padding:14px; border:1px solid var(--line); border-radius:8px; background:var(--paper); }.card.owned { outline:2px solid #d3ac56; }.card h3 { margin:0 0 7px; font-size:17px; }.card p { margin:7px 0; font-size:13px; color:#4e5958; }.tag { display:inline-block; margin:0 4px 5px 0; padding:2px 7px; border-radius:12px; background:#e8dfce; color:#5c4c2e; font-size:11px; }.owned-control { display:block; margin-top:10px; font-weight:400; }
 .empty { padding:22px; border:1px dashed var(--line); border-radius:7px; color:var(--muted); text-align:center; }.site-footer { margin-top:34px; padding:24px 0; background:#243942; color:#dfe8e9; font-size:12px; }.site-footer p { margin:4px 0; }
-.gacha-toolbar { display:flex; align-items:end; gap:8px; flex-wrap:wrap; margin:14px 0; }.gacha-toolbar label { min-width:min(100%,340px); }.source-note { font-size:13px; color:var(--muted); }.gacha-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:8px; }.gacha-hero { display:grid; grid-template-columns:1fr 100px auto; align-items:center; gap:8px; padding:9px 10px; border:1px solid var(--line); border-radius:7px; background:var(--paper); font-weight:600; }.gacha-hero select { margin:0; padding:6px; font-size:13px; }.small { padding:6px 9px; font-size:12px; }.gacha-form { display:grid; grid-template-columns:2fr 1fr auto; gap:10px; align-items:end; max-width:720px; margin-top:18px; padding:14px; background:#ece6da; border-radius:8px; }.gacha-form h3 { grid-column:1 / -1; margin:0; }
+.gacha-toolbar { display:flex; align-items:end; gap:8px; flex-wrap:wrap; margin:14px 0; }.gacha-toolbar label { min-width:min(100%,340px); }.source-note { font-size:13px; color:var(--muted); }.gacha-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:8px; }.gacha-hero { display:grid; grid-template-columns:1fr 76px 100px auto; align-items:center; gap:8px; padding:9px 10px; border:1px solid var(--line); border-radius:7px; background:var(--paper); font-weight:600; }.gacha-hero select { margin:0; padding:6px; font-size:13px; }.small { padding:6px 9px; font-size:12px; }.gacha-form { display:grid; grid-template-columns:2fr 1fr 1fr auto; gap:10px; align-items:end; max-width:840px; margin-top:18px; padding:14px; background:#ece6da; border-radius:8px; }.gacha-form h3 { grid-column:1 / -1; margin:0; }
 .tracker-grid { display:grid; grid-template-columns:minmax(250px,1fr) minmax(320px,2fr); gap:16px; margin-top:30px; }.tracker-panel { padding:18px; background:var(--paper); border:1px solid var(--line); border-radius:9px; }.tracker-panel h3 { margin:3px 0 14px; }.gacha-summary { display:grid; gap:8px; margin-bottom:16px; }.summary-item { padding:10px; background:#f6f1e7; border-left:4px solid var(--gold); }.summary-item strong { display:block; font-size:19px; }.record-form { display:grid; gap:12px; }.record-form fieldset { display:flex; gap:14px; padding:8px 10px; border:1px solid var(--line); border-radius:6px; }.record-form fieldset label { font-weight:400; }.record-form fieldset input { display:inline; width:auto; margin:0 4px 0 0; }.image-preview { width:100%; max-height:260px; object-fit:contain; border-radius:7px; border:1px solid var(--line); background:#eee; }.result-fields { display:grid; gap:8px; }.result-row { display:grid; grid-template-columns:32px 1fr 90px; gap:8px; align-items:end; }.result-row span { padding-bottom:10px; color:var(--muted); font-weight:700; }.history-title { margin-top:30px; }.history-title h3 { margin:3px 0 0; }.gacha-history { display:grid; gap:8px; }.history-entry { padding:12px; background:var(--paper); border:1px solid var(--line); border-radius:8px; }.history-entry header { display:flex; justify-content:space-between; gap:10px; font-size:13px; color:var(--muted); }.history-entry p { margin:7px 0 0; }.history-entry .low { color:#8b4b00; font-weight:700; }.history-entry .high { color:#175980; font-weight:700; }
 @media (max-width:760px) { .site-header .container,.section-title { align-items:flex-start; flex-direction:column; }.site-header { position:static; padding:12px 0; } nav { flex-wrap:wrap; gap:10px; }.filters,.member-grid,.gacha-form,.tracker-grid { grid-template-columns:1fr; }.result-row { grid-template-columns:26px 1fr 78px; }.hero { padding-top:38px; } }
 </style>
@@ -48,22 +49,18 @@ label { color:#4c5856; font-size:13px; font-weight:600; } input,select { width:1
 <body>
   <header class="site-header">
     <div class="container">
-      <a class="brand" href="./">信長の野望・真戦 編成支援</a>
+      <a class="brand" href="./">信長の野望・真戦 登用記録</a>
       <nav aria-label="メインメニュー">
-        <a href="#lineups">編成</a>
         <a href="#gacha">登用記録</a>
-        <a href="#heroes">武将</a>
-        <a href="#tactics">戦法</a>
-        <a href="privacy.html">プライバシー</a>
       </nav>
     </div>
   </header>
 
   <main class="container">
     <section class="hero">
-      <p class="eyebrow">PUBLIC LINEUP TOOL</p>
-      <h1>自分だけの部隊編成を、すばやく比較。</h1>
-      <p>編成・所持データはこの端末のブラウザ内に保存されます。ログインは不要です。</p>
+      <p class="eyebrow">RECRUITMENT TRACKER</p>
+      <h1>名将登用を記録して、天井を見失わない。</h1>
+      <p>登用履歴と排出リストはこの端末のブラウザ内に保存されます。ログインは不要です。</p>
     </section>
 
     <section id="lineups" class="section">
@@ -88,6 +85,7 @@ label { color:#4c5856; font-size:13px; font-weight:600; } input,select { width:1
       <form id="gacha-hero-form" class="gacha-form">
         <h3>武将を追加・更新</h3>
         <label>武将名<input id="gacha-hero-name" required placeholder="例：上杉謙信"></label>
+        <label>レア度<select id="gacha-hero-rarity"><option value="5">星5</option><option value="other">星4以下</option></select></label>
         <label>分類<select id="gacha-hero-tier"><option value="high">高排出</option><option value="low">低排出</option><option value="unknown">未分類</option></select></label>
         <button type="submit">リストに保存</button>
       </form>
@@ -156,7 +154,7 @@ label { color:#4c5856; font-size:13px; font-weight:600; } input,select { width:1
       "sourceUrl": "https://www.sanguo-zhi.com/entry/nobunaga-gacha/",
       "updatedAt": "2026-08-28",
       "heroes": [
-        { "id": "oda-nobunaga", "name": "織田信長", "tier": "low" },
+        { "id": "oda-nobunaga", "name": "織田信長", "rarity": "5", "tier": "low" },
         { "id": "takeda-shingen", "name": "武田信玄", "tier": "low" },
         { "id": "tokugawa-ieyasu", "name": "徳川家康", "tier": "low" },
         { "id": "mori-motonari", "name": "毛利元就", "tier": "low" },
@@ -344,19 +342,23 @@ function renderGacha_() {
   populateGachaPools_(); const pool = selectedGachaPool_(); if (!pool) return;
   const labels = { high: '高排出', low: '低排出', unknown: '未分類' };
   const heroes = [...pool.heroes].sort((a, b) => a.tier.localeCompare(b.tier) || a.name.localeCompare(b.name, 'ja'));
-  document.getElementById('gacha-list').innerHTML = heroes.map((hero) => '<div class="gacha-hero"><span>' + escapeHtml_(hero.name) + '</span><select data-gacha-tier="' + escapeHtml_(hero.id) + '">' + Object.entries(labels).map(([value, label]) => '<option value="' + value + '"' + (hero.tier === value ? ' selected' : '') + '>' + label + '</option>').join('') + '</select><button class="delete small" data-delete-gacha="' + escapeHtml_(hero.id) + '" type="button">削除</button></div>').join('') || '<p class="empty">武将を追加してください。</p>';
+  document.getElementById('gacha-list').innerHTML = heroes.map((hero) => '<div class="gacha-hero"><span>' + escapeHtml_(hero.name) + '</span><select data-gacha-rarity="' + escapeHtml_(hero.id) + '"><option value="5"' + ((hero.rarity || '5') === '5' ? ' selected' : '') + '>星5</option><option value="other"' + ((hero.rarity || '5') === 'other' ? ' selected' : '') + '>星4以下</option></select><select data-gacha-tier="' + escapeHtml_(hero.id) + '">' + Object.entries(labels).map(([value, label]) => '<option value="' + value + '"' + (hero.tier === value ? ' selected' : '') + '>' + label + '</option>').join('') + '</select><button class="delete small" data-delete-gacha="' + escapeHtml_(hero.id) + '" type="button">削除</button></div>').join('') || '<p class="empty">武将を追加してください。</p>';
   document.getElementById('gacha-source').innerHTML = '初期情報：' + escapeHtml_(pool.sourceName || 'ユーザー登録') + (pool.sourceUrl ? '（<a href="' + escapeHtml_(pool.sourceUrl) + '" target="_blank" rel="noreferrer">参照</a>）' : '') + '。最終確認：' + escapeHtml_(pool.updatedAt || '未設定');
   document.querySelectorAll('[data-gacha-tier]').forEach((select) => select.addEventListener('change', changeGachaTier_));
+  document.querySelectorAll('[data-gacha-rarity]').forEach((select) => select.addEventListener('change', changeGachaRarity_));
   document.querySelectorAll('[data-delete-gacha]').forEach((button) => button.addEventListener('click', deleteGachaHero_));
 }
 
 /** 排出分類の変更を保存する。 @param {Event} event 変更イベント。 @returns {void} */
 function changeGachaTier_(event) { const hero = selectedGachaPool_().heroes.find((item) => item.id === event.currentTarget.dataset.gachaTier); hero.tier = event.currentTarget.value; saveGachaPools_('分類を保存しました。'); renderGacha_(); }
 
+/** 武将レア度の変更を保存する。 @param {Event} event 変更イベント。 @returns {void} */
+function changeGachaRarity_(event) { const hero = selectedGachaPool_().heroes.find((item) => item.id === event.currentTarget.dataset.gachaRarity); hero.rarity = event.currentTarget.value; saveGachaPools_('レア度を保存しました。'); renderGacha_(); }
+
 /** 武将を追加または更新する。 @param {Event} event 送信イベント。 @returns {void} */
 function saveGachaHero_(event) {
-  event.preventDefault(); const pool = selectedGachaPool_(); const name = document.getElementById('gacha-hero-name').value.trim(); const tier = document.getElementById('gacha-hero-tier').value;
-  const hero = pool.heroes.find((item) => item.name === name); if (hero) hero.tier = tier; else pool.heroes.push({ id: 'custom-' + crypto.randomUUID(), name, tier });
+  event.preventDefault(); const pool = selectedGachaPool_(); const name = document.getElementById('gacha-hero-name').value.trim(); const rarity = document.getElementById('gacha-hero-rarity').value; const tier = document.getElementById('gacha-hero-tier').value;
+  const hero = pool.heroes.find((item) => item.name === name); if (hero) { hero.rarity = rarity; hero.tier = tier; } else pool.heroes.push({ id: 'custom-' + crypto.randomUUID(), name, rarity, tier });
   event.currentTarget.reset(); saveGachaPools_('武将を保存しました。'); renderGacha_();
 }
 
@@ -400,7 +402,7 @@ async function scanGachaImage_() {
     const result = await window.Tesseract.recognize(file, 'jpn', { logger: (message) => { if (message.status === 'recognizing text') status.textContent = '画像を読み取っています… ' + Math.round(message.progress * 100) + '%'; } });
     const normalized = normalizeOcrText_(result.data.text); const pool = selectedGachaPool_();
     const matches = pool.heroes.filter((hero) => normalized.includes(normalizeOcrText_(hero.name))).map((hero) => hero.name);
-    document.querySelectorAll('[data-result-name]').forEach((input, index) => { if (matches[index]) { input.value = matches[index]; input.closest('.result-row').querySelector('[data-result-stars]').value = '5'; } });
+    document.querySelectorAll('[data-result-name]').forEach((input, index) => { if (matches[index]) { input.value = matches[index]; updateResultRarityFromName_({ currentTarget: input }); } });
     status.textContent = matches.length ? matches.length + '件の候補を入力しました。5回登用は左上→上中央→右上→左下→右下の順で確認してください。' : '候補を見つけられませんでした。武将名を手入力してください。';
   } catch (error) { status.textContent = 'OCRに失敗しました。武将名を手入力してください。'; }
 }
@@ -409,7 +411,7 @@ async function scanGachaImage_() {
 function normalizeOcrText_(value) { return String(value || '').replace(/[\s　・「」『』]/g, ''); }
 
 /** リストにある星5武将が選ばれた場合にレア度を補完する。 @param {Event} event 変更イベント。 @returns {void} */
-function updateResultRarityFromName_(event) { if (selectedGachaPool_().heroes.some((hero) => hero.name === event.currentTarget.value.trim())) event.currentTarget.closest('.result-row').querySelector('[data-result-stars]').value = '5'; }
+function updateResultRarityFromName_(event) { const hero = selectedGachaPool_().heroes.find((item) => item.name === event.currentTarget.value.trim()); if (hero) event.currentTarget.closest('.result-row').querySelector('[data-result-stars]').value = hero.rarity || '5'; }
 
 /** 登用結果を保存する。 @param {Event} event 送信イベント。 @returns {void} */
 function saveGachaRecord_(event) {
